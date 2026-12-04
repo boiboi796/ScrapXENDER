@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings — ScrapXENDER</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { color-scheme: dark; --bg:#0b0d11; --card:#11141a; --text:#edf0f5; --muted:#858d9c; --line:#242932; --accent:#c9f36b; --ok:#c9f36b; --err:#ff8181; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:24px 16px 80px; background:var(--bg); color:var(--text); font:14px/1.5 "DM Sans", system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p.sub { color: var(--muted); margin: 0 0 20px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+  h2 { font-size: 16px; margin: 0 0 12px; }
+  label { display:block; font-size:13px; color:var(--muted); margin: 10px 0 4px; }
+  input, select, textarea { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--text); font:inherit; }
+  textarea { min-height: 110px; resize: vertical; font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+  .row { display:grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  .secret { display:flex; gap:6px; }
+  .secret button { white-space:nowrap; }
+  button { padding:8px 14px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--text); font:inherit; cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#15190e; font-weight:700; }
+  button:disabled { opacity:.6; cursor:wait; }
+  .actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+  .hint { font-size:12px; color:var(--muted); margin-top:4px; }
+  .hint code { background:var(--bg); padding:1px 4px; border-radius:3px; }
+  #status { position:fixed; left:0; right:0; bottom:0; padding:10px 16px; background:var(--card); border-top:1px solid var(--line); font-size:14px; }
+  .ok { color:var(--ok); } .err { color:var(--err); }
+  #preview { white-space:pre-wrap; background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:12px; margin-top:12px; display:none; }
+  #preview b { display:block; margin-bottom:8px; }
+  @media (max-width:560px) { .row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <a href="/" style="color:var(--accent);text-decoration:none;font-size:13px">← Back to dashboard</a>
+  <a href="#" id="signout" style="display:none;float:right;color:var(--muted);text-decoration:none;font-size:13px">Sign out</a>
+  <h1 style="margin-top:10px">Settings</h1>
+  <p class="sub">Saved on your server. Passwords and API keys are encrypted and never shown again.</p>
+  <div id="form"></div>
+
+  <section>
+    <h2>Message writer</h2>
+    <label for="w-instructions">Instructions (tone, offer, what to stress)</label>
+    <textarea id="w-instructions"></textarea>
+    <label for="w-format">Message format</label>
+    <textarea id="w-format" style="min-height:260px"></textarea>
+    <div class="hint">
+      <code>{{domain}}</code> <code>{{site_name}}</code> <code>{{sender_name}}</code> <code>{{business_name}}</code> <code>{{issue_count}}</code> <code>{{score}}</code> <code>{{issues_list}}</code> are filled in exactly.
+      Text in <code>[[double brackets]]</code> is written by the AI following the instruction inside. A first line starting with <code>Subject:</code> sets the subject.
+    </div>
+    <div class="row">
+      <div><label for="w-maxWords">Max words</label><input id="w-maxWords"></div>
+      <div><label for="w-maxIssues">Max issues to mention</label><input id="w-maxIssues"></div>
+    </div>
+    <label for="w-language">Language</label>
+    <input id="w-language">
+    <div class="actions">
+      <button id="btn-preview">Preview with sample site</button>
+      <button id="btn-reset">Reset to default</button>
+    </div>
+    <div id="preview"></div>
+  </section>
+
+  <div class="actions">
+    <button class="primary" id="btn-save">Save settings</button>
+    <button id="btn-smtp">Test SMTP login</button>
+    <button id="btn-smtp-send">Send test email to me</button>
+    <button id="btn-ai">Test AI</button>
+  </div>
+</main>
+<div id="status"></div>
+
+<script>
+const SECTIONS = [
+  { title: "Email sending (SMTP)", fields: [
+    ["smtp.host", "SMTP host", "text", "smtp.yourprovider.com"],
+    ["smtp.port", "Port", "text", "587"],
+    ["smtp.secure", "SSL (true only for port 465)", "select", ["false", "true"]],
+    ["smtp.user", "SMTP username", "text"],
+    ["smtp.pass", "SMTP password or app password", "secret"],
+  ]},
+  { title: "Sender identity (shown in every email)", fields: [
+    ["sender.fromName", "From name", "text"],
+    ["sender.fromEmail", "From email", "text"],
+    ["sender.replyTo", "Reply-to email", "text"],
+    ["sender.optOutEmail", "Opt-out email (defaults to From)", "text"],
+    ["sender.senderName", "Your full name", "text"],
+    ["sender.businessName", "Business name", "text"],
+    ["sender.businessAddress", "Business address or city", "text"],
+  ]},
+  { title: "Sending limits", fields: [
+    ["limits.dailyLimit", "Emails per day", "text", "15"],
+    ["limits.minDelaySec", "Min seconds between emails", "text", "30"],
+    ["limits.maxDelaySec", "Max seconds between emails", "text", "90"],
+  ]},
+  { title: "AI keys (one is enough, they are tried in order)", fields: [
+    ["keys.groq", "Groq API key", "secret"],
+    ["keys.google", "Google AI API key", "secret"],
+    ["keys.openrouter", "OpenRouter API key", "secret"],
+    ["keys.nvidia", "NVIDIA API key", "secret"],
+  ]},
+  { title: "Site search keys (to find websites from a keyword)", fields: [
+    ["search.braveKey", "Brave Search API key", "secret"],
+    ["search.googleCseKey", "Google Custom Search API key", "secret"],
+    ["search.googleCseId", "Google Custom Search engine ID", "text"],
+  ]},
+];
+const WRITER = { "writer.instructions": "w-instructions", "writer.format": "w-format", "writer.maxWords": "w-maxWords", "writer.maxIssues": "w-maxIssues", "writer.language": "w-language" };
+const MASK = "********";
+let writerDefaults = {};
+const $ = (id) => document.getElementById(id);
+
+function say(msg, ok = true) {
+  const status = $("status");
+  const message = document.createElement("span");
+  message.className = ok ? "ok" : "err";
+  message.textContent = String(msg);
+  status.replaceChildren(message);
+}
+
+async function api(path, method = "GET", body) {
+  const headers = { "Content-Type": "application/json" };
+  const res = await fetch("/api" + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  if (res.status === 401) { location.href = "/login.html"; throw new Error("Signed out"); }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Request failed");
+  return data;
+}
+
+function build(values) {
+  $("form").innerHTML = "";
+  for (const s of SECTIONS) {
+    const sec = document.createElement("section");
+    let html = `<h2>${s.title}</h2><div class="row">`;
+    for (const [key, label, type, extra] of s.fields) {
+      const id = "f-" + key.replace(".", "-");
+      html += `<div><label for="${id}">${label}</label>`;
+      if (type === "select") {
+        html += `<select id="${id}" data-key="${key}">${extra.map((o) => `<option ${values[key] === o ? "selected" : ""}>${o}</option>`).join("")}</select>`;
+      } else if (type === "secret") {
+        const saved = values[key] === MASK;
+        html += `<div class="secret"><input id="${id}" data-key="${key}" data-secret="1" type="password" autocomplete="new-password" placeholder="${saved ? "saved (leave blank to keep)" : "not set"}">` +
+                (saved ? `<button type="button" data-clear="${id}">Clear</button>` : "") + `</div>`;
+      } else {
+        html += `<input id="${id}" data-key="${key}" value="${(values[key] || "").replace(/"/g, "&quot;")}" placeholder="${extra || ""}">`;
+      }
+      html += `</div>`;
+    }
+    sec.innerHTML = html + `</div>`;
+    $("form").appendChild(sec);
+  }
+  document.querySelectorAll("[data-clear]").forEach((b) => b.onclick = () => {
+    const i = $(b.dataset.clear); i.dataset.clear = "1"; i.placeholder = "will be cleared on save"; b.remove();
+  });
+  for (const [key, id] of Object.entries(WRITER)) $(id).value = values[key] || "";
+}
+
+function collect() {
+  const patch = {};
+  document.querySelectorAll("[data-key]").forEach((el) => {
+    if (el.dataset.secret) {
+      if (el.dataset.clear) patch[el.dataset.key] = null;
+      else if (el.value) patch[el.dataset.key] = el.value;
+    } else patch[el.dataset.key] = el.value;
+  });
+  for (const [key, id] of Object.entries(WRITER)) patch[key] = $(id).value;
+  return patch;
+}
+
+async function run(btn, fn) {
+  btn.disabled = true;
+  try { await fn(); } catch (e) { say(e.message, false); } finally { btn.disabled = false; }
+}
+
+$("btn-save").onclick = (e) => run(e.target, async () => {
+  const { values } = await api("/settings", "PUT", collect());
+  build(values); say("Settings saved");
+});
+$("btn-smtp").onclick = (e) => run(e.target, async () => { say("Checking SMTP..."); say((await api("/settings/test-smtp", "POST", {})).message); });
+$("btn-smtp-send").onclick = (e) => run(e.target, async () => { say("Sending test email..."); say((await api("/settings/test-smtp", "POST", { send: true })).message); });
+$("btn-ai").onclick = (e) => run(e.target, async () => { say("Asking the AI..."); say((await api("/settings/test-ai", "POST", {})).message); });
+
+$("btn-preview").onclick = (e) => run(e.target, async () => {
+  say("Writing a sample email (save first if you changed keys)...");
+  const writer = {
+    instructions: $("w-instructions").value, format: $("w-format").value,
+    maxWords: $("w-maxWords").value, maxIssues: $("w-maxIssues").value, language: $("w-language").value,
+  };
+  const r = await api("/writer/preview", "POST", { writer });
+  const box = $("preview");
+  box.style.display = "block";
+  box.textContent = "";
+  const b = document.createElement("b"); b.textContent = "Subject: " + r.subject;
+  box.appendChild(b); box.appendChild(document.createTextNode(r.body));
+  say(`Preview written by ${r.provider}`);
+});
+
+$("btn-reset").onclick = () => {
+  for (const [key, id] of Object.entries(WRITER)) $(id).value = writerDefaults[key] || "";
+  say("Writer reset to default. Click Save to keep it.");
+};
+
+fetch("/api/auth/me").then((r) => r.json()).then((d) => {
+  if (!d.authEnabled) return;
+  const a = $("signout");
+  a.style.display = "inline";
+  a.onclick = async (e) => { e.preventDefault(); await fetch("/api/auth/logout", { method: "POST" }); location.href = "/login.html"; };
+}).catch(() => {});
+
+(async () => {
+  try {
+    const data = await api("/settings");
+    writerDefaults = data.writerDefaults;
+    build(data.values);
+    say("Loaded");
+  } catch (e) { say(e.message, false); }
+})();
+</script>
+</body>
+</html>

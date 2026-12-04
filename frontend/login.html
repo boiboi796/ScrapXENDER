@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Sign in — ScrapXENDER</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root { color-scheme: dark; --bg:#0b0d11; --panel:#11141a; --line:#242932; --muted:#858d9c; --text:#edf0f5; --lime:#c9f36b; --red:#ff8181; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; display:grid; place-items:center; padding:16px; background:var(--bg); color:var(--text); font:14px 'DM Sans', system-ui, sans-serif; }
+  form { width:min(380px,100%); background:var(--panel); border:1px solid var(--line); border-radius:13px; padding:28px 26px; }
+  .brand { display:flex; align-items:center; gap:10px; margin-bottom:22px; font:700 18px 'Space Grotesk', sans-serif; letter-spacing:-.5px; }
+  .mark { width:30px; height:30px; border-radius:9px; background:var(--lime); color:#10130b; display:grid; place-items:center; font-size:16px; }
+  .brand em { font-style:normal; color:var(--lime); }
+  label { display:block; font-size:12px; color:var(--muted); margin-bottom:6px; }
+  input { width:100%; height:42px; padding:0 12px; background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:8px; font:inherit; }
+  input:focus { outline:2px solid var(--lime); outline-offset:-1px; }
+  button { width:100%; height:42px; margin-top:16px; border:0; border-radius:8px; background:var(--lime); color:#15190e; font:700 13px 'DM Sans', sans-serif; cursor:pointer; }
+  button:disabled { opacity:.6; cursor:default; }
+  #error { min-height:20px; margin-top:12px; color:var(--red); font-size:12px; }
+</style>
+</head>
+<body>
+<form id="form">
+  <div class="brand"><span class="mark">↗</span><span>Scrap<em>X</em>ENDER</span></div>
+  <label for="password">Password</label>
+  <input id="password" type="password" autocomplete="current-password" autofocus required>
+  <button id="go">Sign in</button>
+  <div id="error" role="alert"></div>
+</form>
+<script>
+  const form = document.getElementById("form"), err = document.getElementById("error"), btn = document.getElementById("go");
+
+  // Already signed in (or login is switched off)? Go straight to the dashboard.
+  fetch("/api/auth/me").then((r) => r.json()).then((d) => { if (d.authenticated) location.replace("/"); }).catch(() => {});
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    err.textContent = "";
+    btn.disabled = true;
+    try {
+      const r = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: document.getElementById("password").value }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) { location.replace("/"); return; }
+      err.textContent = d.error || "Could not sign in";
+    } catch {
+      err.textContent = "Could not reach the server";
+    }
+    btn.disabled = false;
+  });
+</script>
+</body>
+</html>

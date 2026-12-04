@@ -1,0 +1,1070 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0b0d11" />
+  <meta name="description"
+    content="Discover business prospects, audit their websites, and find the right contacts with ScrapXENDER." />
+  <title>ScrapXENDER — Prospecting workspace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
+  <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone@7.24.7/babel.min.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0d11;
+      --panel: #11141a;
+      --panel2: #151920;
+      --line: #242932;
+      --muted: #858d9c;
+      --text: #edf0f5;
+      --lime: #c9f36b;
+      --lime-d: #25321a;
+      --blue: #83b7ff;
+      --red: #ff8181;
+      --amber: #f5c66b;
+      --radius: 13px
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 14px 'DM Sans', sans-serif;
+      min-height: 100vh
+    }
+
+    button,
+    input,
+    select {
+      font: inherit
+    }
+
+    button {
+      cursor: pointer
+    }
+
+    .app {
+      display: flex;
+      min-height: 100vh
+    }
+
+    .sidebar {
+      width: 244px;
+      flex: none;
+      border-right: 1px solid var(--line);
+      background: #0e1014;
+      padding: 22px 15px;
+      display: flex;
+      flex-direction: column
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 1px 9px 31px;
+      color: var(--text);
+      font: 700 17px 'Space Grotesk', sans-serif;
+      letter-spacing: -.5px
+    }
+
+    .brand-mark {
+      width: 29px;
+      height: 29px;
+      border-radius: 9px;
+      background: var(--lime);
+      color: #10130b;
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      font-weight: 700
+    }
+
+    .brand em {
+      font-style: normal;
+      color: var(--lime)
+    }
+
+    .workspace {
+      margin: 0 4px 25px;
+      padding: 13px 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 10px
+    }
+
+    .workspace small,
+    .nav-label,
+    .eyebrow {
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: 1.3px;
+      text-transform: uppercase;
+      font-weight: 700
+    }
+
+    .workspace-name {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 8px;
+      font-size: 12px;
+      font-weight: 600
+    }
+
+    .workspace-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--lime);
+      box-shadow: 0 0 9px #c9f36b80
+    }
+
+    .nav-label {
+      padding: 0 11px 9px
+    }
+
+    .nav {
+      display: grid;
+      gap: 4px
+    }
+
+    .nav button {
+      border: 0;
+      color: #9ba2af;
+      background: transparent;
+      padding: 10px 11px;
+      border-radius: 8px;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      font-size: 13px;
+      transition: .16s
+    }
+
+    .nav button:hover {
+      background: #1a1e25;
+      color: var(--text)
+    }
+
+    .nav button.active {
+      color: var(--lime);
+      background: #202719
+    }
+
+    .nav-ico {
+      width: 17px;
+      text-align: center;
+      font-size: 15px;
+      opacity: .9
+    }
+
+    .nav-count {
+      margin-left: auto;
+      color: #737b89;
+      font-size: 11px
+    }
+
+    .side-bottom {
+      margin-top: auto
+    }
+
+    .side-note {
+      margin: 14px 3px;
+      padding: 13px;
+      background: #12161c;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      color: #a4abb7;
+      font-size: 11px;
+      line-height: 1.6
+    }
+
+    .side-note strong {
+      color: var(--text);
+      display: block;
+      margin-bottom: 4px;
+      font-size: 12px
+    }
+
+    .profile {
+      padding: 15px 6px 0;
+      border-top: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      gap: 10px
+    }
+
+    .avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #263443;
+      color: #9fc6ff;
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 700
+    }
+
+    .profile b {
+      font-size: 12px
+    }
+
+    .profile small {
+      display: block;
+      color: var(--muted);
+      font-size: 10px;
+      margin-top: 2px
+    }
+
+    .main {
+      flex: 1;
+      min-width: 0;
+      padding: 30px 40px 48px;
+      max-width: 1600px;
+      margin: 0 auto
+    }
+
+    .topline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 35px
+    }
+
+    .crumb {
+      color: var(--muted);
+      font-size: 12px
+    }
+
+    .crumb span {
+      color: #535a66;
+      margin: 0 8px
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px
+    }
+
+    .status-pill {
+      border: 1px solid #263125;
+      background: #151c12;
+      color: #a9d868;
+      padding: 7px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      gap: 7px
+    }
+
+    .status-pill i {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #9dd24b
+    }
+
+    .help {
+      color: var(--muted);
+      font-size: 12px
+    }
+
+    .page-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-bottom: 25px
+    }
+
+    .eyebrow {
+      color: #9aaa7d;
+      margin-bottom: 10px
+    }
+
+    .page-head h1 {
+      font: 600 30px 'Space Grotesk', sans-serif;
+      letter-spacing: -1px;
+      margin: 0
+    }
+
+    .page-head p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 13px
+    }
+
+    .date {
+      color: var(--muted);
+      font-size: 11px;
+      padding-bottom: 4px
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 13px;
+      margin-bottom: 22px
+    }
+
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+      padding: 17px 18px;
+      min-height: 110px
+    }
+
+    .metric-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #a5acb8;
+      font-size: 11px
+    }
+
+    .metric-icon {
+      width: 27px;
+      height: 27px;
+      background: #1b2028;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      color: #c3ccd8;
+      font-size: 14px
+    }
+
+    .metric-value {
+      font: 600 25px 'Space Grotesk', sans-serif;
+      margin-top: 12px;
+      letter-spacing: -.7px
+    }
+
+    .metric-foot {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 4px
+    }
+
+    .metric-foot .positive {
+      color: #a9d868
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(280px, .85fr);
+      gap: 16px;
+      margin-bottom: 17px
+    }
+
+    .card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+      overflow: hidden
+    }
+
+    .card-head {
+      padding: 16px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--line)
+    }
+
+    .card-head h2 {
+      font: 600 13px 'Space Grotesk', sans-serif;
+      margin: 0
+    }
+
+    .card-head p {
+      font-size: 10px;
+      color: var(--muted);
+      margin: 4px 0 0
+    }
+
+    .text-btn {
+      border: 0;
+      background: none;
+      color: var(--lime);
+      font-size: 11px;
+      padding: 5px
+    }
+
+    .search-body {
+      padding: 18px
+    }
+
+    .field-label {
+      display: block;
+      color: #b6bdc7;
+      font-size: 11px;
+      font-weight: 600;
+      margin: 0 0 8px
+    }
+
+    .search-field {
+      height: 43px;
+      border: 1px solid #303640;
+      background: #0d1015;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 0 12px;
+      margin-bottom: 15px
+    }
+
+    .search-field:focus-within {
+      border-color: #647c3d;
+      box-shadow: 0 0 0 3px #c9f36b10
+    }
+
+    .search-icon {
+      color: #7f8997;
+      font-size: 14px
+    }
+
+    .search-field input {
+      border: 0;
+      outline: 0;
+      color: var(--text);
+      background: none;
+      width: 100%;
+      font-size: 12px
+    }
+
+    .search-field input::placeholder {
+      color: #626a77
+    }
+
+    .filters {
+      display: flex;
+      gap: 13px;
+      align-items: flex-end
+    }
+
+    .filter {
+      flex: 1;
+      min-width: 0
+    }
+
+    .filter select {
+      width: 100%;
+      height: 37px;
+      padding: 0 9px;
+      border: 1px solid #303640;
+      background: #0d1015;
+      color: #d7dbe2;
+      border-radius: 7px;
+      font-size: 11px;
+      outline: none
+    }
+
+    .filter label {
+      display: block;
+      color: var(--muted);
+      font-size: 10px;
+      margin-bottom: 6px
+    }
+
+    .primary-btn {
+      border: 0;
+      background: var(--lime);
+      color: #15190e;
+      border-radius: 8px;
+      height: 38px;
+      padding: 0 17px;
+      font-weight: 700;
+      font-size: 11px;
+      white-space: nowrap;
+      transition: .15s
+    }
+
+    .primary-btn:hover {
+      background: #d9ff88;
+      transform: translateY(-1px)
+    }
+
+    .primary-btn:disabled {
+      opacity: .6;
+      cursor: wait
+    }
+
+    .activity-list {
+      padding: 4px 17px
+    }
+
+    .activity {
+      display: flex;
+      gap: 11px;
+      padding: 12px 0;
+      border-bottom: 1px solid #20242b;
+      align-items: flex-start
+    }
+
+    .activity:last-child {
+      border-bottom: 0
+    }
+
+    .activity-ico {
+      height: 27px;
+      width: 27px;
+      border: 1px solid #2b313a;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      flex: none
+    }
+
+    .activity-content {
+      min-width: 0;
+      flex: 1
+    }
+
+    .activity-content p {
+      margin: 1px 0 4px;
+      font-size: 11px;
+      color: #d8dce3;
+      line-height: 1.45
+    }
+
+    .activity-content small {
+      font-size: 10px;
+      color: var(--muted)
+    }
+
+    .activity-time {
+      color: #777f8b;
+      font-size: 10px;
+      white-space: nowrap;
+      padding-top: 2px
+    }
+
+    .table-card {
+      margin-top: 17px
+    }
+
+    .table-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 9px
+    }
+
+    .search-mini {
+      border: 1px solid var(--line);
+      background: #0d1015;
+      color: var(--text);
+      height: 30px;
+      border-radius: 6px;
+      padding: 0 9px;
+      width: 150px;
+      font-size: 10px;
+      outline: none
+    }
+
+    .table-wrap {
+      overflow: auto
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      white-space: nowrap
+    }
+
+    th {
+      font-size: 9px;
+      letter-spacing: .7px;
+      text-transform: uppercase;
+      color: #777f8d;
+      font-weight: 700;
+      padding: 12px 17px;
+      border-bottom: 1px solid var(--line)
+    }
+
+    td {
+      padding: 12px 17px;
+      border-bottom: 1px solid #20242b;
+      color: #cfd4dd;
+      font-size: 11px
+    }
+
+    tbody tr:hover {
+      background: #151920
+    }
+
+    .domain-cell {
+      display: flex;
+      gap: 9px;
+      align-items: center
+    }
+
+    .domain-icon {
+      width: 27px;
+      height: 27px;
+      border-radius: 7px;
+      background: #1c222b;
+      color: #9ca7b6;
+      display: grid;
+      place-items: center;
+      font-size: 10px;
+      font-weight: 700
+    }
+
+    .domain-name {
+      color: #e5e9ef;
+      font-weight: 600
+    }
+
+    .subtext {
+      font-size: 9px;
+      color: #777f8b;
+      margin-top: 3px
+    }
+
+    .score {
+      display: flex;
+      align-items: center;
+      gap: 6px
+    }
+
+    .score-bar {
+      width: 42px;
+      height: 4px;
+      border-radius: 4px;
+      background: #252b32;
+      overflow: hidden
+    }
+
+    .score-bar i {
+      height: 100%;
+      display: block;
+      background: var(--lime);
+      border-radius: 4px
+    }
+
+    .badge {
+      display: inline-flex;
+      padding: 4px 7px;
+      border: 1px solid #33402a;
+      background: #1a2115;
+      color: #add56e;
+      border-radius: 5px;
+      font-size: 9px
+    }
+
+    .badge.warn {
+      color: var(--amber);
+      background: #241f14;
+      border-color: #463b23
+    }
+
+    .badge.low {
+      color: #9eacbd;
+      background: #1a1f26;
+      border-color: #303842
+    }
+
+    .row-action {
+      border: 0;
+      background: transparent;
+      color: #798392;
+      font-size: 15px
+    }
+
+    .empty {
+      padding: 28px 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 11px
+    }
+
+    .empty-icon {
+      font-size: 20px;
+      margin-bottom: 9px;
+      opacity: .7
+    }
+
+    .table-foot {
+      display: flex;
+      justify-content: space-between;
+      padding: 11px 17px;
+      color: #858d9a;
+      font-size: 10px
+    }
+
+    .toast {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      background: #1a2214;
+      border: 1px solid #3c4d2a;
+      color: #d5f19d;
+      border-radius: 9px;
+      padding: 12px 16px;
+      font-size: 12px;
+      box-shadow: 0 8px 30px #0007;
+      animation: up .2s ease
+    }
+
+    @keyframes up {
+      from {
+        transform: translateY(8px);
+        opacity: 0
+      }
+
+      to {
+        transform: translateY(0);
+        opacity: 1
+      }
+    }
+
+    .mobile-menu {
+      display: none
+    }
+
+    @media(max-width:1050px) {
+      .main {
+        padding: 25px 24px
+      }
+
+      .sidebar {
+        width: 210px
+      }
+
+      .metrics {
+        grid-template-columns: repeat(2, 1fr)
+      }
+
+      .grid {
+        grid-template-columns: 1fr
+      }
+
+      .activity-list {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        column-gap: 20px
+      }
+    }
+
+    @media(max-width:680px) {
+      .sidebar {
+        width: 58px;
+        padding: 16px 7px
+      }
+
+      .brand {
+        padding: 0 7px 25px
+      }
+
+      .brand-word,
+      .workspace,
+      .nav-label,
+      .nav button span:not(.nav-ico),
+      .side-note,
+      .profile>div:not(.avatar) {
+        display: none
+      }
+
+      .nav button {
+        justify-content: center;
+        padding: 11px 5px
+      }
+
+      .profile {
+        justify-content: center;
+        padding: 13px 0 0
+      }
+
+      .main {
+        padding: 19px 14px 32px
+      }
+
+      .topline {
+        margin-bottom: 24px
+      }
+
+      .status-pill {
+        font-size: 0;
+        padding: 8px
+      }
+
+      .status-pill i {
+        margin: 0
+      }
+
+      .help {
+        display: none
+      }
+
+      .page-head h1 {
+        font-size: 24px
+      }
+
+      .date {
+        display: none
+      }
+
+      .metrics {
+        gap: 8px
+      }
+
+      .metric {
+        padding: 13px;
+        min-height: 100px
+      }
+
+      .metric-value {
+        font-size: 22px
+      }
+
+      .metric-head {
+        font-size: 10px
+      }
+
+      .metric-icon {
+        width: 23px;
+        height: 23px
+      }
+
+      .search-body {
+        padding: 14px
+      }
+
+      .filters {
+        flex-wrap: wrap;
+        gap: 9px
+      }
+
+      .filter {
+        flex: 1 1 42%
+      }
+
+      .primary-btn {
+        flex: 1 1 100%
+      }
+
+      .activity-list {
+        display: block
+      }
+
+      .card-head {
+        padding: 14px
+      }
+
+      .table-toolbar .search-mini {
+        width: 105px
+      }
+
+      .table-toolbar .text-btn {
+        display: none
+      }
+    }
+
+    /* lead detail window */
+    .mdl-back { position: fixed; inset: 0; background: #000b; display: grid; place-items: center; padding: 16px; z-index: 50 }
+    .mdl { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); width: min(760px, 100%); max-height: 92vh; overflow: auto; padding: 20px 22px }
+    .mdl-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 10px }
+    .mdl-head h2 { margin: 0 0 3px; font: 600 18px 'Space Grotesk', sans-serif }
+    .mdl-head a { color: var(--blue); font-size: 12px; text-decoration: none }
+    .mdl-note { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; color: var(--amber); font-size: 12px; margin: 8px 0 }
+    .mdl-sec { margin: 16px 0 8px; font-size: 12px; color: var(--muted) }
+    .mdl-sec b { color: var(--text) }
+    .mdl-issue { padding: 6px 0; border-bottom: 1px solid #20242b; font-size: 12px }
+    .mdl-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0 }
+    .mdl-shots { display: flex; gap: 10px; margin-top: 12px; align-items: flex-start }
+    .mdl-shots img { border: 1px solid var(--line); border-radius: 8px; max-height: 240px; min-width: 0; object-fit: contain; background: #fff }
+    .mdl label { display: block; font-size: 11px; color: var(--muted); margin: 10px 0 4px }
+    .mdl input, .mdl textarea { width: 100%; padding: 9px 11px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 12px }
+    .mdl textarea { resize: vertical; line-height: 1.5 }
+    .mdl input:disabled, .mdl textarea:disabled { opacity: .6 }
+    .mdl button:disabled, .table-toolbar button:disabled { opacity: .5; cursor: default }
+    .subtext { color: var(--muted) }
+  </style>
+</head>
+
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useEffect, useCallback } = React;
+
+    // ---- talk to the backend ----
+    async function api(path, method = 'GET', body) {
+      const headers = { 'Content-Type': 'application/json' };
+      const r = await fetch('/api' + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+      if (r.status === 401) { window.location.href = '/login.html'; throw new Error('Signed out'); }
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || 'Request failed');
+      return d;
+    }
+
+    function statusOf(l) {
+      if (l.status === 'audited') return [l.fit?.label || 'Audited', l.fit?.tone || 'warn'];
+      const map = {
+        discovered: ['Ready to audit', 'low'], auditing: ['Auditing…', 'warn'], unreachable: ['Unreachable', 'low'],
+        blocked: ['Blocked by robots.txt', 'low'], failed: ['Audit failed', 'low'], 'no-issues': ['No issues found', 'low'],
+        drafted: ['Draft ready', 'warn'], approved: ['Approved', 'good'], sent: ['Sent', 'good'], skipped: ['Skipped', 'low'],
+      };
+      return map[l.status] || [l.status, 'low'];
+    }
+
+    const VIEWS = {
+      'Overview': { title: 'Recent prospects', sub: 'Your latest discovered businesses and audit results', pick: () => true, limit: 8 },
+      'Discover prospects': { title: 'Discovered prospects', sub: 'Audit these sites to find their problems', pick: () => true },
+      'Website audits': { title: 'Website audits', sub: 'Sites that have been checked, with their score', pick: l => l.findings !== undefined || l.score != null || ['auditing', 'unreachable', 'blocked', 'failed'].includes(l.status) },
+      'Contacts': { title: 'Contacts', sub: 'Public business emails found on the audited sites', pick: l => l.email || l.contacts?.length },
+      'Outreach': { title: 'Outreach', sub: 'Write, review, approve and send. Nothing is sent without your approval.', pick: l => ['drafted', 'approved', 'sent', 'skipped'].includes(l.status) || (l.status === 'audited' && l.email) },
+    };
+
+    function App() {
+      const [query, setQuery] = useState(''); const [industry, setIndustry] = useState('Any industry'); const [region, setRegion] = useState('Any region'); const [count, setCount] = useState('30 sites');
+      const [leads, setLeads] = useState([]); const [stats, setStats] = useState(null); const [activity, setActivity] = useState([]);
+      const [filter, setFilter] = useState(''); const [busy, setBusy] = useState(false); const [toast, setToast] = useState(''); const [active, setActive] = useState('Overview');
+      const [auditingId, setAuditingId] = useState(null); const [auditAllRunning, setAuditAllRunning] = useState(false);
+      const [auth, setAuth] = useState({ authEnabled: false }); const [openId, setOpenId] = useState(null); const [owner, setOwner] = useState(''); const [online, setOnline] = useState(true);
+
+      function notify(msg) { setToast(msg); setTimeout(() => setToast(''), 4500) }
+
+      const load = useCallback(async () => {
+        try {
+          const [l, s, a] = await Promise.all([api('/leads'), api('/stats'), api('/activity')]);
+          setLeads(l.leads); setStats(s); setActivity(a.activity); setOnline(true);
+        } catch (e) { setOnline(false) }
+      }, []);
+      useEffect(() => { load(); fetch('/api/auth/me').then(r => r.json()).then(setAuth).catch(() => { }); api('/settings').then(d => setOwner(d.values['sender.senderName'] || '')).catch(() => { }) }, []);
+
+      async function signOut() { await fetch('/api/auth/logout', { method: 'POST' }); window.location.href = '/login.html' }
+
+      async function search(e) {
+        e.preventDefault();
+        if (!query.trim()) { notify('Add a niche or keyword to start your search.'); return }
+        setBusy(true);
+        try {
+          const d = await api('/search', 'POST', { keyword: query, industry, region, count: parseInt(count) });
+          await load();
+          notify(d.sites.length ? `${d.sites.length} sites found (${d.added} new). Audit them next.` : 'Search completed, but no new sites matched.');
+        } catch (err) { notify(err.message) } finally { setBusy(false) }
+      }
+
+      async function runAudit(l, quiet) {
+        setAuditingId(l.id);
+        try {
+          const r = await api(`/leads/${l.id}/audit`, 'POST');
+          if (!quiet) notify(r.status === 'audited' || r.status === 'no-issues' ? `${r.name}: score ${r.score}, ${r.issueCount} issues.` : `${r.name}: ${r.error}`);
+        } catch (err) { if (!quiet) notify(err.message) }
+        setAuditingId(null); await load();
+      }
+      async function auditAll() {
+        const todo = leads.filter(l => l.status === 'discovered');
+        if (!todo.length) { notify('Nothing is waiting to be audited.'); return }
+        setAuditAllRunning(true);
+        for (const l of todo) await runAudit(l, true);
+        setAuditAllRunning(false); notify('Audits finished.');
+      }
+
+      const view = VIEWS[active];
+      const rows = leads.filter(view.pick).filter(r => (r.name + ' ' + r.domain + ' ' + r.industry).toLowerCase().includes(filter.toLowerCase()));
+      const shown = view.limit ? rows.slice(0, view.limit) : rows;
+      const openLead = leads.find(l => l.id === openId);
+      const waiting = leads.filter(l => l.status === 'discovered').length;
+      const nav = [['Overview', '⌂'], ['Discover prospects', '⌕'], ['Website audits', '◉'], ['Contacts', '✉'], ['Outreach', '↗']];
+      const hour = new Date().getHours();
+      const greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+      const first = owner.split(' ')[0];
+      const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase();
+      const initials = owner ? owner.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase() : '··';
+
+      const searchCard = <div className="card"><div className="card-head"><div><h2>Discover new prospects</h2><p>Search a niche, or paste a site URL to audit it directly.</p></div><span className="badge">LIVE SEARCH</span></div><form className="search-body" onSubmit={search}><label className="field-label">Business search or website URL</label><div className="search-field"><span className="search-icon">⌕</span><input value={query} onChange={e => setQuery(e.target.value)} placeholder="e.g. Lagos interior designers or https://example.com" /></div><div className="filters"><div className="filter"><label>Industry</label><select value={industry} onChange={e => setIndustry(e.target.value)}><option>Any industry</option><option>Design & Creative</option><option>Healthcare</option><option>Education</option><option>Real Estate</option><option>Hospitality</option><option>Professional Services</option></select></div><div className="filter"><label>Location</label><select value={region} onChange={e => setRegion(e.target.value)}><option>Any region</option><option>Nigeria</option><option>Ghana</option><option>Kenya</option><option>South Africa</option><option>United Kingdom</option></select></div><div className="filter"><label>Results</label><select value={count} onChange={e => setCount(e.target.value)}><option>30 sites</option><option>50 sites</option><option>100 sites</option></select></div><button className="primary-btn" disabled={busy}>{busy ? 'Searching…' : 'Find prospects  →'}</button></div></form></div>;
+
+      return <div className="app"><aside className="sidebar"><div className="brand"><span className="brand-mark">↗</span><span className="brand-word">Scrap<em>X</em>ENDER</span></div><div className="workspace"><small>WORKSPACE</small><div className="workspace-name">My workspace <span className="workspace-dot" /></div></div><div className="nav-label">WORKSPACE</div><nav className="nav">{nav.map(([n, ico]) => <button key={n} className={active === n ? 'active' : ''} onClick={() => setActive(n)}><span className="nav-ico">{ico}</span><span>{n}</span>{n === 'Website audits' && stats && stats.audited > 0 && <span className="nav-count">{stats.audited}</span>}</button>)}</nav><div className="side-bottom"><div className="nav-label">PREFERENCES</div><nav className="nav"><button onClick={() => { window.location.href = '/settings.html' }}><span className="nav-ico">⚙</span><span>Settings</span></button>{auth.authEnabled && <button onClick={signOut}><span className="nav-ico">⎋</span><span>Sign out</span></button>}</nav><div className="side-note"><strong>Prospect smarter</strong>Find businesses, spot website opportunities, and reach the right people.</div><div className="profile"><div className="avatar">{initials}</div><div><b>{owner || 'Your name'}</b><small>{owner ? 'Workspace owner' : 'Add it in Settings'}</small></div></div></div></aside>
+        <main className="main"><div className="topline"><div className="crumb">Workspace <span>/</span> {active}</div><div className="top-actions"><span className="status-pill"><i style={online ? undefined : { background: '#ff8181' }} /> {online ? 'All systems operational' : 'Server not reachable'}</span><span className="help">⌘ &nbsp; Help center</span></div></div>
+          <header className="page-head"><div><div className="eyebrow">YOUR PROSPECTING HQ</div><h1>{greet}{first ? ', ' + first : ''} <span style={{ fontSize: 24 }}>✳</span></h1><p>Find your next great client. The right opportunity is out there.</p></div><div className="date">{today}</div></header>
+          {active === 'Overview' && <section className="metrics"><Metric icon="⌕" label="Prospects discovered" value={stats ? stats.discovered : '–'} foot="All searches" /><Metric icon="◉" label="Sites audited" value={stats ? stats.audited : '–'} foot={`${waiting} waiting to be audited`} /><Metric icon="✉" label="Contacts found" value={stats ? stats.contacts : '–'} foot="Public business emails" /><Metric icon="↗" label="Outreach ready" value={stats ? stats.outreachReady : '–'} foot={stats ? `${stats.mailer.sentToday} of ${stats.mailer.dailyLimit} sent today` : ''} /></section>}
+          {(active === 'Overview' || active === 'Discover prospects') && <section className="grid" style={active === 'Overview' ? undefined : { gridTemplateColumns: '1fr' }}>{searchCard}{active === 'Overview' && <div className="card"><div className="card-head"><div><h2>Recent activity</h2><p>Latest from your workspace</p></div></div><div className="activity-list">{activity.length === 0 && <div className="empty">Nothing yet. Run a search to get started.</div>}{activity.slice(0, 5).map((a, i) => <Activity key={i} icon="•" text={<b>{a.text}</b>} meta={a.meta} time={ago(a.at)} />)}</div></div>}</section>}
+          <section className="card table-card"><div className="card-head"><div><h2>{view.title}</h2><p>{view.sub}</p></div><div className="table-toolbar"><input className="search-mini" placeholder="⌕  Filter prospects" value={filter} onChange={e => setFilter(e.target.value)} />{waiting > 0 && (active === 'Discover prospects' || active === 'Website audits') && <button className="text-btn" disabled={auditAllRunning} onClick={auditAll}>{auditAllRunning ? 'Auditing…' : `Audit all (${waiting}) →`}</button>}{active === 'Overview' && <button className="text-btn" onClick={() => setActive('Discover prospects')}>View all →</button>}</div></div><div className="table-wrap"><table><thead><tr><th>Business</th><th>Industry</th><th>Site score</th><th>Status</th><th>Contact</th><th></th></tr></thead><tbody>{shown.map(r => { const [label, tone] = statusOf(r); const isBusy = auditingId === r.id || r.status === 'auditing'; return <tr key={r.id}><td><div className="domain-cell"><div className="domain-icon">{(r.name[0] || '?').toUpperCase()}</div><div><div className="domain-name">{r.name}</div><div className="subtext">{r.domain}</div></div></div></td><td>{r.industry}</td><td>{r.score == null ? <span className="subtext">Not audited</span> : <div className="score"><b>{r.score}</b><span className="score-bar"><i style={{ width: r.score + '%' }} /></span></div>}</td><td><span className={'badge ' + (isBusy ? 'warn' : tone)}>{isBusy ? 'Auditing…' : label}</span></td><td>{r.email || <span className="subtext">{r.score == null ? 'Pending' : 'No contact yet'}</span>}</td><td style={{ whiteSpace: 'nowrap' }}>{r.status === 'discovered' ? <button className="text-btn" disabled={isBusy || auditAllRunning} onClick={() => runAudit(r)}>Audit</button> : null}<button className="text-btn" onClick={() => setOpenId(r.id)}>Open</button></td></tr> })}</tbody></table>{shown.length === 0 && <div className="empty"><div className="empty-icon">⌕</div>{leads.length === 0 ? 'No prospects yet. Search for a niche above.' : filter ? `No prospects match “${filter}”` : 'Nothing here yet.'}</div>}</div><div className="table-foot"><span>Showing {shown.length} of {rows.length} prospects</span><span>{stats ? `${stats.sent} emailed so far` : ''}</span></div></section>
+        </main>{openLead && <LeadModal lead={openLead} onClose={() => setOpenId(null)} reload={load} notify={notify} onAudit={() => runAudit(openLead)} auditing={auditingId === openLead.id} />}{toast && <div className="toast">{toast}</div>}</div>
+    }
+
+    function ago(iso) {
+      const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));
+      return m < 1 ? 'now' : m < 60 ? m + 'm' : m < 1440 ? Math.round(m / 60) + 'h' : Math.round(m / 1440) + 'd';
+    }
+
+    function LeadModal({ lead, onClose, reload, notify, onAudit, auditing }) {
+      const [email, setEmail] = useState(lead.email || '');
+      const [subject, setSubject] = useState(lead.draft?.subject || '');
+      const [body, setBody] = useState(lead.draft?.body || '');
+      const [working, setWorking] = useState('');
+      useEffect(() => { setEmail(lead.email || ''); setSubject(lead.draft?.subject || ''); setBody(lead.draft?.body || '') }, [lead.id, lead.updatedAt]);
+
+      async function act(name, fn, done) {
+        setWorking(name);
+        try { const r = await fn(); await reload(); if (done) notify(typeof done === 'function' ? done(r) : done) } catch (e) { notify(e.message) }
+        setWorking('');
+      }
+      const draft = { subject, body };
+      const save = () => api(`/leads/${lead.id}`, 'PATCH', { email, draft });
+      const sent = lead.status === 'sent';
+      const locked = !!working || auditing;
+      const [label, tone] = statusOf(lead);
+
+      return <div className="mdl-back" onClick={e => { if (e.target === e.currentTarget) onClose() }}><div className="mdl">
+        <div className="mdl-head"><div><h2>{lead.name}</h2><a href={lead.url} target="_blank" rel="noreferrer">{lead.domain} ↗</a></div><div><span className={'badge ' + tone}>{label}</span> <button className="text-btn" onClick={onClose}>Close ✕</button></div></div>
+        {lead.error && <p className="mdl-note">{lead.error}</p>}
+        {lead.status === 'discovered' && <p className="mdl-note">This site has not been audited yet.</p>}
+        <div className="mdl-actions"><button className="text-btn" disabled={locked || sent} onClick={onAudit}>{auditing ? 'Auditing…' : lead.score == null ? 'Run audit' : 'Re-run audit'}</button><button className="text-btn" disabled={locked} onClick={() => { if (confirm('Delete this prospect?')) act('del', () => api(`/leads/${lead.id}`, 'DELETE'), 'Deleted.').then(onClose) }}>Delete</button></div>
+
+        {lead.score != null && <>
+          <div className="mdl-sec"><b>Score {lead.score}/100</b> · {lead.issueCount} issue{lead.issueCount === 1 ? '' : 's'} found</div>
+          {lead.issues?.map(i => <div className="mdl-issue" key={i.id}><span className={'badge ' + (i.severity === 'high' ? 'warn' : 'low')}>{i.severity}</span> {i.title}</div>)}
+          {lead.screenshots?.mobile && <div className="mdl-shots"><img src={lead.screenshots.mobile + '?t=' + (lead.auditedAt || '')} alt="Phone view" /><img src={lead.screenshots.desktop + '?t=' + (lead.auditedAt || '')} alt="Desktop view" /></div>}
+        </>}
+
+        {lead.score != null && <div className="mdl-sec"><b>Email</b></div>}
+        {lead.score != null && <>
+          <label>Send to</label><input value={email} onChange={e => setEmail(e.target.value)} placeholder="name@business.com" list="found-emails" disabled={sent} />
+          <datalist id="found-emails">{(lead.contacts || []).map(c => <option key={c} value={c} />)}</datalist>
+          {lead.status !== 'no-issues' && <>
+            <label>Subject</label><input value={subject} onChange={e => setSubject(e.target.value)} disabled={sent} placeholder="Click “Write email” to draft" />
+            <label>Message</label><textarea rows="11" value={body} onChange={e => setBody(e.target.value)} disabled={sent} />
+            {lead.draft?.provider && <small className="subtext">Written by {lead.draft.provider}. Review it before approving. Your footer and opt-out line are added when it is sent.</small>}
+          </>}
+          <div className="mdl-actions">
+            {lead.status !== 'no-issues' && !sent && <button className="text-btn" disabled={locked} onClick={() => act('draft', () => api(`/leads/${lead.id}/draft`, 'POST'), 'Draft written.')}>{working === 'draft' ? 'Writing…' : lead.draft ? 'Rewrite with AI' : 'Write email'}</button>}
+            {lead.draft && !sent && <button className="text-btn" disabled={locked} onClick={() => act('save', save, 'Saved.')}>Save edits</button>}
+            {lead.draft && !sent && lead.status !== 'approved' && lead.status !== 'skipped' && <button className="primary-btn" disabled={locked} onClick={() => act('approve', () => api(`/leads/${lead.id}`, 'PATCH', { email, draft, status: 'approved' }), 'Approved. You can send it now.')}>Approve</button>}
+            {lead.status === 'approved' && <button className="primary-btn" disabled={locked} onClick={() => { if (confirm(`Send this email to ${lead.email} now?`)) act('send', () => api(`/leads/${lead.id}/send`, 'POST'), r => r.dryRun ? 'Dry run: nothing was sent (DRY_RUN is on).' : 'Email sent.') }}>{working === 'send' ? 'Sending…' : 'Send now'}</button>}
+            {!sent && lead.status !== 'skipped' && <button className="text-btn" disabled={locked} onClick={() => act('skip', () => api(`/leads/${lead.id}`, 'PATCH', { status: 'skipped' }), 'Skipped.')}>Skip</button>}
+            {lead.status === 'skipped' && <button className="text-btn" disabled={locked} onClick={() => act('unskip', () => api(`/leads/${lead.id}`, 'PATCH', { status: lead.draft ? 'drafted' : 'audited' }))}>Restore</button>}
+            {sent && <span className="subtext">Sent {lead.sentAt ? new Date(lead.sentAt).toLocaleString() : ''}</span>}
+          </div>
+        </>}
+      </div></div>
+    }
+
+    function Metric({ icon, label, value, foot }) { return <div className="metric"><div className="metric-head"><span>{label}</span><span className="metric-icon">{icon}</span></div><div className="metric-value">{value}</div><div className="metric-foot">{foot}</div></div> }
+    function Activity({ icon, text, meta, time }) { return <div className="activity"><div className="activity-ico">{icon}</div><div className="activity-content"><p>{text}</p><small>{meta}</small></div><span className="activity-time">{time === 'now' ? 'just now' : time + ' ago'}</span></div> }
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+
+</html>

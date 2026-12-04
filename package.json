@@ -1,0 +1,21 @@
+{
+  "name": "scrapxender",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node backend/server.js",
+    "dev": "node --watch backend/server.js",
+    "setup": "npx playwright install chromium",
+    "scan": "node backend/Scrapper/index.js",
+    "test": "node test/smoke.js && node test/auth.js && node test/safeurl.js && node test/llm.js && node test/search.js && node test/store.js && node test/audit.js"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "nodemailer": "^10.6.1",
+    "playwright": "1.65.1"
+  }
+}
