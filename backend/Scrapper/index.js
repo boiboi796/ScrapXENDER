@@ -6,7 +6,6 @@
 // Command line:  node backend/Scrapper/index.js "interior designers Lagos" 5
 
 const { searchSites, parseDirectUrl, isWixShortLink } = require("./search");
-const { isAllowed } = require("./robots");
 const { auditSite } = require("./audit");
 const { assertPublicUrl } = require("./safeurl");
 
@@ -49,7 +48,6 @@ async function resolveWixShortLink(url) {
     if (!isWixShortLink(parsed.hostname)) return { url: current };
 
     await assertPublicUrl(current);
-    if (!(await isAllowed(parsed.origin, parsed.pathname + parsed.search))) return { blocked: true };
 
     const res = await fetch(current, { redirect: "manual", signal: AbortSignal.timeout(8000) });
     const location = res.headers.get("location");
@@ -62,7 +60,6 @@ async function resolveWixShortLink(url) {
     next.hash = "";
     if (res.body) await res.body.cancel();
     await assertPublicUrl(next.href);
-    if (!(await isAllowed(next.origin, next.pathname + next.search))) return { blocked: true };
     current = next.href;
   }
   throw new Error("Wix short link redirected too many times.");
@@ -82,16 +79,11 @@ function auditUrl(url) {
     }
     if (isWixShortLink(target.hostname)) {
       const resolution = await resolveWixShortLink(targetUrl);
-      if (resolution.blocked) return { blocked: true, reason: "The short link or its destination disallows crawling in robots.txt." };
       targetUrl = resolution.url;
     }
     const finalTarget = new URL(targetUrl);
-    if (!(await isAllowed(finalTarget.origin, finalTarget.pathname + finalTarget.search))) {
-      return { blocked: true, reason: "This site's robots.txt asks crawlers not to visit this page." };
-    }
     const browser = await getBrowser();
     const findings = await auditSite(browser, targetUrl);
-    if (findings.blockedByRobots) return { blocked: true, reason: findings.error };
     return { findings };
   });
 }
@@ -119,7 +111,7 @@ if (require.main === module) {
     console.log(`Found ${urls.length} sites`);
     for (const url of urls) {
       const r = await auditUrl(url);
-      if (r.blocked) console.log(`${url}  blocked by robots.txt`);
+      if (r.blocked) console.log(`${url}  blocked by safety check`);
       else if (!r.findings.reachable) console.log(`${url}  unreachable: ${r.findings.error}`);
       else console.log(`${url}  score ${r.findings.score}, ${r.findings.issues.length} issues, email: ${r.findings.contacts?.primary || "none"}`);
     }

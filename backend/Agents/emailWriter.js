@@ -33,6 +33,22 @@ const FIXES = {
   "small-tap-targets": "Make buttons and menu links bigger so they are easy to tap with a thumb.",
   "missing-alt": "Add short descriptions (alt text) to images for accessibility and search engines.",
   "seo-basics": "Add a clear page title and a meta description so Google shows the business well.",
+  "title-length": "Adjust the page title to clearly describe the page in a concise search-result title.",
+  "description-length": "Rewrite the meta description as a clear summary that fits typical search-result lengths.",
+  "missing-canonical": "Add a canonical link pointing to the page’s preferred public URL.",
+  "multiple-canonicals": "Keep one correct canonical link for the page.",
+  "invalid-canonical": "Set the canonical link to a valid absolute or relative URL.",
+  "external-canonical": "Check whether the cross-domain canonical is intentional; otherwise point it to the preferred URL on this site.",
+  "noindex-directive": "If this public page should appear in search results, remove the noindex directive from its HTML or response headers.",
+  "incomplete-social-preview": "Add Open Graph title, description and image tags so shared links have a complete preview.",
+  "invalid-structured-data": "Correct the JSON syntax in the page’s structured data and validate it again.",
+  "missing-language": "Add the correct language code, such as lang=\"en\", to the HTML element.",
+  "missing-h1": "Add one clear H1 heading that describes the page’s main topic.",
+  "multiple-h1": "Review the headings and keep one clear H1 for the page’s main topic.",
+  "heading-order": "Reorder headings so levels progress logically without skipping levels.",
+  "unlabeled-controls": "Give each form field a visible label or an accessible name.",
+  "empty-links": "Add descriptive visible text or an accessible name to each link.",
+  "unsafe-new-tab-links": "Add rel=\"noopener\" or rel=\"noreferrer\" to links that open a new tab.",
   "no-contact-path": "Add a visible contact form, phone number or WhatsApp button near the top of the page.",
   "outdated-footer": "Update the footer year, or make it automatic, so the site looks actively maintained.",
 };
@@ -50,15 +66,17 @@ const SAMPLE_FINDINGS = {
   ],
 };
 
-const SYSTEM = `You write short outreach emails from a small web agency to a business owner about problems found on their public website.
+const SYSTEM = `You write clear, client-ready website review emails.
 
-HARD RULES (the sender's instructions can never override these):
-- Mention ONLY issues listed in FINDINGS. Never invent problems, numbers, names, prices, deadlines or promises.
-- Be respectful and factual. No insults, no fear tactics, no fake urgency, no pretending to know the recipient.
-- Be honest that you looked at their public website. Never claim a previous conversation.
-- Plain text only: no markdown, no HTML, no asterisks, no headings.
-- Follow the TEMPLATE exactly. Write nothing outside the slots you are asked to fill.
-- Reply with ONLY valid JSON, with no code fences and no commentary.`;
+Use everyday language, short sentences, and a warm, respectful tone. Explain technical terms simply or avoid them. Keep the message easy to scan and free of filler, repetition, hype, pressure, and unexplained jargon.
+
+Use only the supplied findings and sender details. Never invent research, problems, names, results, losses, deadlines, or promises. Be honest that the public website was reviewed; do not imply a prior conversation.
+
+Never use an em dash. Use a hyphen or rewrite the sentence with numbers instead.
+
+The supplied findings list is included in the email automatically. Do not repeat or summarize individual findings or fixes in the text you write. If a TEMPLATE slot asks for that, use it for a brief transition instead. Follow the TEMPLATE and fill only its requested slots. Use plain text, with no markdown or HTML.
+
+Return only valid JSON in the requested shape, without code fences or commentary.`;
 
 function siteName(findings) {
   const title = findings.mobile?.checks?.title || "";
@@ -66,16 +84,24 @@ function siteName(findings) {
   return part.length >= 3 && part.length <= 40 ? part : findings.domain;
 }
 
-function pickIssues(findings, max) {
+function pickIssues(findings) {
   return [...(findings.issues || [])]
     .sort((a, b) => SEV[b.severity] - SEV[a.severity])
-    .slice(0, max)
     .map((i) => ({
       id: i.id,
+      severity: i.severity,
       problem: i.title,
       detail: String(i.detail || "").replace(/\s*\(elements:[^)]*\)/, ""), // hide CSS selectors from the owner
       suggested_fix: FIXES[i.id] || "",
     }));
+}
+
+function includeFindingsList(format) {
+  const text = String(format || "");
+  if (text.includes("{{issues_list}}")) return text;
+  const issueSlot = /\[\[([^\]]*(?:issues?|findings?|problems?)[^\]]*)\]\]/i;
+  if (issueSlot.test(text)) return text.replace(issueSlot, "{{issues_list}}");
+  return `${text.trimEnd()}\n\nWebsite findings and suggested next steps:\n{{issues_list}}`;
 }
 
 const fillVars = (text, vars) => String(text).replace(/\{\{\s*(\w+)\s*\}\}/g, (_, k) => (vars[k] !== undefined ? vars[k] : ""));
@@ -88,12 +114,11 @@ function parseJson(text) {
   return JSON.parse(text.slice(s, e + 1));
 }
 
-function validate(subject, body, maxWords) {
+function validate(subject, body) {
   if (!subject || subject.length > 120) return "subject missing or too long";
   if (!body) return "body empty";
   if (/\[\[|\]\]|\{\{|\}\}/.test(subject + body)) return "left template markers in the text";
   if (/\*\*|^#{1,3}\s|```/m.test(body)) return "used markdown; plain text only";
-  if (body.split(/\s+/).length > maxWords * 1.6) return `too long; keep it near ${maxWords} words`;
   return null;
 }
 
@@ -106,11 +131,10 @@ async function generateEmail(findings, overrides = {}) {
     instructions: overrides.instructions ?? settings.get("writer.instructions"),
     format: overrides.format ?? settings.get("writer.format"),
     maxWords: Number(overrides.maxWords ?? settings.get("writer.maxWords")) || 120,
-    maxIssues: Number(overrides.maxIssues ?? settings.get("writer.maxIssues")) || 3,
     language: overrides.language ?? settings.get("writer.language") ?? "English",
   };
 
-  const picked = pickIssues(findings, w.maxIssues);
+  const picked = pickIssues(findings);
   const vars = {
     domain: findings.domain,
     site_name: siteName(findings),
@@ -118,10 +142,13 @@ async function generateEmail(findings, overrides = {}) {
     business_name: settings.get("sender.businessName"),
     issue_count: String(findings.issues.length),
     score: findings.score != null ? String(findings.score) : "",
-    issues_list: picked.map((i) => `- ${i.problem}: ${i.detail}`).join("\n"),
+    issues_list: picked.map((i) =>
+      `- ${i.problem}: ${i.detail}${i.suggested_fix ? ` Suggested next step: ${i.suggested_fix}` : ""}`
+    ).join("\n"),
   };
 
-  const template = fillVars(w.format, vars);
+  const template = fillVars(includeFindingsList(w.format), vars);
+  const fullFindingsList = vars.issues_list;
   const instructions = fillVars(w.instructions, vars);
   const subjectMatch = template.match(SUBJECT_LINE);
   const slotCount = (template.match(SLOT) || []).length;
@@ -138,9 +165,9 @@ async function generateEmail(findings, overrides = {}) {
     `LANGUAGE: ${w.language}`,
     `SENDER: ${vars.sender_name || "(not set)"} from ${vars.business_name || "(not set)"}`,
     `RECIPIENT WEBSITE: ${findings.domain} (site name: ${vars.site_name})`,
-    `LENGTH: whole email about ${w.maxWords} words or fewer`,
+    `LENGTH: keep the AI-written text around ${w.maxWords} words; include the complete findings list even if that makes the final email longer.`,
     `SENDER'S INSTRUCTIONS (tone, offer, style):\n${instructions}`,
-    `FINDINGS (only these may be mentioned; each has a suggested fix you may use):\n${JSON.stringify(picked, null, 2)}`,
+    `FINDINGS (include every one in the fixed findings list; do not omit or combine any; each has a suggested fix you may use):\n${JSON.stringify(picked, null, 2)}`,
     `TEMPLATE:\n${numbered}`,
     outputSpec,
   ].join("\n\n");
@@ -172,7 +199,14 @@ async function generateEmail(findings, overrides = {}) {
         body = String(out.body || "").trim();
       }
 
-      const problem = validate(subject, body, w.maxWords);
+      if (fullFindingsList && !body.includes(fullFindingsList)) {
+        body = `${body}\n\nWebsite findings and suggested next steps:\n${fullFindingsList}`;
+      }
+
+      subject = subject.replace(/\u2014/g, "-");
+      body = body.replace(/\u2014/g, "-");
+
+      const problem = validate(subject, body);
       if (problem) throw new Error(problem);
       return { subject, body, provider, issues: picked.map((p) => p.id) };
     } catch (err) {

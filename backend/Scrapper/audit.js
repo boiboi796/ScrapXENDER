@@ -6,7 +6,6 @@ const fs = require("fs");
 const path = require("path");
 const { findContacts } = require("./contacts");
 const { assertPublicUrl } = require("./safeurl");
-const { isAllowed } = require("./robots");
 const { DATA_DIR } = require("../paths");
 
 const SHOT_DIR = path.join(DATA_DIR, "screenshots");
@@ -44,14 +43,21 @@ function pageChecks(targetWidth) {
   }
 
   const imgs = [...document.images];
+  const missingAltSources = imgs.filter((i) => !i.hasAttribute("alt")).map((i) => i.currentSrc || i.src || "(image without a source)");
+  const brokenSources = imgs.filter((i) => i.src && i.complete && i.naturalWidth === 0).map((i) => i.currentSrc || i.src);
+  const oversizedSources = imgs.filter((i) => i.clientWidth > 0 && i.naturalWidth > i.clientWidth * 2.5 && i.naturalWidth > 1500).map((i) => i.currentSrc || i.src);
   const images = {
     total: imgs.length,
-    missingAlt: imgs.filter((i) => !i.hasAttribute("alt")).length,
-    broken: imgs.filter((i) => i.src && i.complete && i.naturalWidth === 0).length,
-    oversized: imgs.filter((i) => i.clientWidth > 0 && i.naturalWidth > i.clientWidth * 2.5 && i.naturalWidth > 1500).length,
+    missingAlt: missingAltSources.length,
+    missingAltSources,
+    broken: brokenSources.length,
+    brokenSources,
+    oversized: oversizedSources.length,
+    oversizedSources,
   };
 
   let textTotal = 0, textTiny = 0;
+  const tinyTextBlocks = [];
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) {
     const n = walker.currentNode;
@@ -59,26 +65,82 @@ function pageChecks(targetWidth) {
     const p = n.parentElement;
     if (!p || ["SCRIPT", "STYLE", "NOSCRIPT"].includes(p.tagName) || !visible(p)) continue;
     textTotal++;
-    if (parseFloat(getComputedStyle(p).fontSize) < 12) textTiny++;
+    const fontSize = parseFloat(getComputedStyle(p).fontSize);
+    if (fontSize < 12) {
+      textTiny++;
+      tinyTextBlocks.push(`${label(p)} (${fontSize}px)`);
+    }
   }
 
-  const targets = [...document.querySelectorAll('button, input[type=submit], input[type=button], [role=button], nav a, header a, footer a')].filter(visible);
-  const smallTargets = targets.filter((el) => {
+  const targets = [...document.querySelectorAll('button, input[type=submit], input[type=button], [role=button], a[href]')].filter(visible);
+  const smallTargetLabels = targets.filter((el) => {
     const r = el.getBoundingClientRect();
     return r.width < 24 || r.height < 24;
-  }).length;
+  }).map((el) => `${label(el)} (${Math.round(el.getBoundingClientRect().width)}x${Math.round(el.getBoundingClientRect().height)}px)`);
 
   const bodyText = document.body.innerText || "";
   const years = [...bodyText.matchAll(/(?:©|copyright)\s*(?:20\d{2}\s*[-–]\s*)?(20\d{2})/gi)].map((m) => +m[1]);
 
   const anchors = [...document.querySelectorAll("a")];
+  const linkName = (a) => a.textContent.trim() || a.getAttribute("aria-label") || a.querySelector("img[alt]")?.alt || "";
+  const emptyLinks = anchors.filter((a) => !linkName(a)).map((a) => a.href || "(no href)");
+  const unsafeNewTabLinks = anchors.filter((a) =>
+    a.target.toLowerCase() === "_blank" && !a.relList.contains("noopener") && !a.relList.contains("noreferrer")
+  ).map((a) => a.href || "(no href)");
+  const unlabeledControls = [...document.querySelectorAll(
+    'input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=reset]), select, textarea'
+  )].filter((el) =>
+    !el.labels?.length && !el.getAttribute("aria-label") && !el.getAttribute("aria-labelledby")
+  ).map((el) => label(el) + (!el.id && el.name ? `[name=${el.name}]` : ""));
+  const h1s = [...document.querySelectorAll("h1")];
+  const headingSkips = [];
+  let previousHeadingLevel = 0;
+  for (const heading of document.querySelectorAll("h1, h2, h3, h4, h5, h6")) {
+    const level = Number(heading.tagName.slice(1));
+    if (previousHeadingLevel && level > previousHeadingLevel + 1) {
+      headingSkips.push(`h${previousHeadingLevel} to h${level} (${label(heading)})`);
+    }
+    previousHeadingLevel = level;
+  }
+  const title = document.title.trim();
+  const description = (document.querySelector('meta[name="description"]') || {}).content || "";
+  const canonicalLinks = [...document.querySelectorAll('link[rel~="canonical"]')];
+  const canonicalHrefs = canonicalLinks.map((link) => link.getAttribute("href") || "");
+  const canonicalTargets = canonicalHrefs.map((href) => {
+    try { return href ? new URL(href, location.href).href : ""; } catch { return ""; }
+  });
+  const robotsDirectives = [...document.querySelectorAll('meta[name="robots"], meta[name="googlebot"]')]
+    .map((meta) => `${meta.name}: ${meta.content.trim()}`)
+    .filter((directive) => !directive.endsWith(":"));
+  const ogTags = {
+    title: !!document.querySelector('meta[property="og:title"]')?.content?.trim(),
+    description: !!document.querySelector('meta[property="og:description"]')?.content?.trim(),
+    image: !!document.querySelector('meta[property="og:image"]')?.content?.trim(),
+  };
+  const structuredDataErrors = [...document.querySelectorAll('script[type="application/ld+json"]')]
+    .map((script, index) => {
+      try { JSON.parse(script.textContent); return null; }
+      catch { return `JSON-LD block ${index + 1} is not valid JSON`; }
+    })
+    .filter(Boolean);
+
   return {
     viewportMeta: !!document.querySelector('meta[name="viewport"]'),
     overflowX, offenders, images,
-    text: { total: textTotal, tiny: textTiny },
-    tapTargets: { total: targets.length, small: smallTargets },
-    title: document.title.trim(),
-    description: (document.querySelector('meta[name="description"]') || {}).content || "",
+    text: { total: textTotal, tiny: textTiny, tinyBlocks: tinyTextBlocks },
+    tapTargets: { total: targets.length, small: smallTargetLabels.length, smallLabels: smallTargetLabels },
+    title, titleLength: title.length,
+    description, descriptionLength: description.trim().length,
+    canonicalHrefs, canonicalTargets,
+    robotsDirectives,
+    ogTags,
+    structuredDataErrors,
+    language: document.documentElement.getAttribute("lang") || "",
+    h1Count: h1s.length,
+    headingSkips,
+    unlabeledControls,
+    emptyLinks,
+    unsafeNewTabLinks,
     contactPath: {
       form: !!document.querySelector("form"),
       tel: !!document.querySelector('a[href^="tel:"]'),
@@ -99,7 +161,13 @@ function firstPartyFailures(findings) {
   for (const url of [findings.url, findings.finalUrl]) {
     try { hosts.add(new URL(url).hostname.toLowerCase().replace(/^www\./, "")); } catch {}
   }
-  return (findings.mobile?.badResponses || []).filter((entry) => {
+  const responses = [
+    ...(findings.mobile?.badResponses || []),
+    ...(findings.mobile?.failedRequests || []).map((url) => `Failed ${url}`),
+    ...(findings.desktop?.badResponses || []),
+    ...(findings.desktop?.failedRequests || []).map((url) => `Failed ${url}`),
+  ];
+  return [...new Set(responses)].filter((entry) => {
     const split = entry.indexOf(" ");
     if (split < 0) return false;
     try {
@@ -112,7 +180,7 @@ function firstPartyFailures(findings) {
 }
 
 async function newPage(browser, viewport, mobile, ignoreHTTPSErrors = false) {
-  const log = { consoleErrors: [], failedRequests: [], badResponses: [], insecureRequests: [], robotsBlocked: [] };
+  const log = { consoleErrors: [], failedRequests: [], badResponses: [], insecureRequests: [] };
   const context = await browser.newContext({
     viewport,
     isMobile: mobile,
@@ -128,14 +196,6 @@ async function newPage(browser, viewport, mobile, ignoreHTTPSErrors = false) {
       try {
         await assertPublicUrl(url);
       } catch {
-        await route.abort("blockedbyclient");
-        return;
-      }
-    }
-    if (request.isNavigationRequest()) {
-      const target = new URL(url);
-      if (!(await isAllowed(target.origin, target.pathname + target.search))) {
-        log.robotsBlocked.push(url);
         await route.abort("blockedbyclient");
         return;
       }
@@ -160,14 +220,22 @@ function buildIssues(f) {
   const issues = [];
   const add = (id, severity, title, detail) => issues.push({ id, severity, title, detail });
   const m = f.mobile;
+  const insecureRequests = [...new Set([
+    ...(m.insecureRequests || []),
+    ...(f.desktop?.insecureRequests || []),
+  ])];
+  const consoleErrors = [...new Set([
+    ...(m.consoleErrors || []),
+    ...(f.desktop?.consoleErrors || []),
+  ])];
 
   if (f.certError) {
     add("invalid-cert", "high", "Browsers show a security warning", "The site’s SSL certificate is invalid or expired, so visitors see a full-page “Your connection is not private” warning before they can reach the site.");
   }
   if (f.finalUrl.startsWith("http://")) {
     add("no-https", "high", "Site is not served over HTTPS", "Browsers show a 'Not secure' warning to visitors, which hurts trust and Google ranking.");
-  } else if (m.insecureRequests.length) {
-    add("mixed-content", "medium", "Insecure (http) resources on an https page", `${m.insecureRequests.length} resource(s) load over http, e.g. ${m.insecureRequests[0]}`);
+  } else if (insecureRequests.length) {
+    add("mixed-content", "medium", "Insecure (http) resources on an https page", `${insecureRequests.length} resource(s) load over http: ${insecureRequests.join(", ")}`);
   }
   if (!m.checks.viewportMeta) {
     add("no-viewport", "high", "No mobile viewport tag", "Without it, phones show a shrunken desktop page that visitors must pinch and zoom.");
@@ -179,39 +247,89 @@ function buildIssues(f) {
     add("desktop-overflow", "medium", "Page scrolls sideways on desktop", `The page is ${f.desktop.checks.overflowX}px wider than a ${DESKTOP.width}px screen.`);
   }
   if (m.checks.images.broken > 0) {
-    add("broken-images", "high", "Broken images", `${m.checks.images.broken} image(s) fail to display.`);
+    add("broken-images", "high", "Broken images", `${m.checks.images.broken} image(s) fail to display: ${(m.checks.images.brokenSources || []).join(", ")}`);
   }
   const bad = firstPartyFailures(f);
   if (bad.length) {
-    add("failed-requests", "medium", "Website resources failing to load", `${bad.length} request(s) from the audited website return errors, e.g. ${bad[0]}`);
+    add("failed-requests", "medium", "Website resources failing to load", `${bad.length} request(s) from the audited website failed: ${bad.join("; ")}`);
   }
-  if (m.consoleErrors.length >= 3) {
-    add("console-errors", "low", "JavaScript errors on load", `${m.consoleErrors.length} errors in the browser console, e.g. "${m.consoleErrors[0]}"`);
+  if (consoleErrors.length > 0) {
+    add("console-errors", "low", "JavaScript errors on load", `${consoleErrors.length} browser console error(s): ${consoleErrors.join("; ")}`);
   }
   if (m.loadMs > 5000) {
     add("slow-load", "medium", "Slow page load", `The homepage took about ${(m.loadMs / 1000).toFixed(1)} seconds to load (measured from our location).`);
   }
   if (m.checks.images.oversized > 0) {
-    add("oversized-images", "medium", "Oversized images", `${m.checks.images.oversized} image(s) are far larger than they display, slowing the page down.`);
+    add("oversized-images", "medium", "Oversized images", `${m.checks.images.oversized} image(s) are far larger than they display: ${(m.checks.images.oversizedSources || []).join(", ")}`);
   }
-  if (m.checks.text.tiny >= 3 && m.checks.text.tiny / Math.max(1, m.checks.text.total) > 0.2) {
-    add("tiny-text", "medium", "Text too small on phones", `${m.checks.text.tiny} text blocks use a font smaller than 12px on mobile.`);
+  if (m.checks.text.tiny > 0) {
+    add("tiny-text", "low", "Text too small on phones", `${m.checks.text.tiny} text block(s) use a font smaller than 12px on mobile: ${(m.checks.text.tinyBlocks || []).join(", ")}`);
   }
-  if (m.checks.tapTargets.small >= 3) {
-    add("small-tap-targets", "low", "Buttons and links too small to tap", `${m.checks.tapTargets.small} of ${m.checks.tapTargets.total} buttons/menu links are under 24px on mobile.`);
+  if (m.checks.tapTargets.small > 0) {
+    add("small-tap-targets", "low", "Buttons and links too small to tap", `${m.checks.tapTargets.small} of ${m.checks.tapTargets.total} interactive elements are under 24px: ${(m.checks.tapTargets.smallLabels || []).join(", ")}`);
   }
-  if (m.checks.images.missingAlt >= 3) {
-    add("missing-alt", "low", "Images missing alt text", `${m.checks.images.missingAlt} of ${m.checks.images.total} images have no alt text (accessibility and SEO).`);
+  if (m.checks.images.missingAlt > 0) {
+    add("missing-alt", "low", "Images missing alt text", `${m.checks.images.missingAlt} of ${m.checks.images.total} images have no alt attribute: ${(m.checks.images.missingAltSources || []).join(", ")}`);
   }
   if (!m.checks.title || !m.checks.description) {
     add("seo-basics", "low", "Missing page title or meta description", `${!m.checks.title ? "No page title. " : ""}${!m.checks.description ? "No meta description." : ""}`.trim());
+  }
+  if (m.checks.title && (m.checks.titleLength < 10 || m.checks.titleLength > 60)) {
+    add("title-length", "low", "Page title length may need adjustment", `The title is ${m.checks.titleLength} characters; a common search-result target is 10–60 characters.`);
+  }
+  if (m.checks.description && (m.checks.descriptionLength < 50 || m.checks.descriptionLength > 160)) {
+    add("description-length", "low", "Meta description length may need adjustment", `The description is ${m.checks.descriptionLength} characters; a common search-result target is 50–160 characters.`);
+  }
+  const canonicalHrefs = m.checks.canonicalHrefs || [];
+  const canonicalTargets = m.checks.canonicalTargets || [];
+  if (!canonicalHrefs.length) {
+    add("missing-canonical", "low", "No canonical URL is declared", "Consider adding a canonical link to identify the preferred URL when the page is reachable through multiple URL variants.");
+  } else if (canonicalHrefs.length > 1) {
+    add("multiple-canonicals", "low", "Multiple canonical URLs are declared", `Found ${canonicalHrefs.length} canonical links: ${canonicalHrefs.join(", ")}`);
+  } else if (!canonicalHrefs[0].trim() || !canonicalTargets[0]) {
+    add("invalid-canonical", "low", "Canonical URL is empty or invalid", `The canonical href could not be resolved: "${canonicalHrefs[0]}"`);
+  } else if (new URL(canonicalTargets[0]).origin !== new URL(f.finalUrl).origin) {
+    add("external-canonical", "low", "Canonical URL points to another host", `The page canonicalizes to ${canonicalTargets[0]} instead of its own host.`);
+  }
+  const directives = [...(m.checks.robotsDirectives || []), f.xRobotsTag || ""].filter(Boolean);
+  const noIndex = directives.filter((directive) => /\b(?:noindex|none)\b/i.test(directive));
+  if (noIndex.length) {
+    add("noindex-directive", "medium", "Search engines are told not to index this page", `No-index directive found: ${noIndex.join("; ")}. Confirm this is intentional for a public homepage.`);
+  }
+  const ogTags = m.checks.ogTags || {};
+  const missingOgTags = ["title", "description", "image"].filter((key) => !ogTags[key]);
+  if (missingOgTags.length) {
+    add("incomplete-social-preview", "low", "Social sharing preview tags are missing", `Missing Open Graph tags: ${missingOgTags.join(", ")}.`);
+  }
+  if ((m.checks.structuredDataErrors || []).length) {
+    add("invalid-structured-data", "low", "Structured data contains invalid JSON", m.checks.structuredDataErrors.join("; "));
+  }
+  if (!m.checks.language) {
+    add("missing-language", "low", "Page language is not declared", "The HTML element has no lang attribute, which can make language selection harder for assistive technology and browsers.");
+  }
+  if (m.checks.h1Count === 0) {
+    add("missing-h1", "low", "Page has no main heading", "No H1 heading was found to identify the page’s main topic.");
+  } else if (m.checks.h1Count > 1) {
+    add("multiple-h1", "low", "Page has multiple main headings", `Found ${m.checks.h1Count} H1 headings; check whether the page has one clear main topic.`);
+  }
+  if ((m.checks.headingSkips || []).length) {
+    add("heading-order", "low", "Heading levels skip a step", `Heading order jumps: ${m.checks.headingSkips.join(", ")}`);
+  }
+  if ((m.checks.unlabeledControls || []).length) {
+    add("unlabeled-controls", "low", "Form controls lack accessible labels", `Controls without an associated label: ${m.checks.unlabeledControls.join(", ")}`);
+  }
+  if ((m.checks.emptyLinks || []).length) {
+    add("empty-links", "low", "Links have no accessible name", `Links without visible text or an accessible name: ${m.checks.emptyLinks.join(", ")}`);
+  }
+  if ((m.checks.unsafeNewTabLinks || []).length) {
+    add("unsafe-new-tab-links", "low", "New-tab links lack a safety relation", `Links opening a new tab without rel="noopener" or "noreferrer": ${m.checks.unsafeNewTabLinks.join(", ")}`);
   }
   const c = m.checks.contactPath;
   if (!c.form && !c.tel && !c.mailto && !c.whatsapp && !c.contactLink) {
     add("no-contact-path", "medium", "No obvious way to contact the business", "No contact form, phone link, email link or WhatsApp button found on the homepage.");
   }
   const year = new Date().getFullYear();
-  if (m.checks.copyrightYear && m.checks.copyrightYear <= year - 3) {
+  if (m.checks.copyrightYear && m.checks.copyrightYear < year) {
     add("outdated-footer", "low", "Footer copyright year looks outdated", `The footer says ${m.checks.copyrightYear}, which makes the site look unmaintained.`);
   }
   return issues;
@@ -237,12 +355,13 @@ async function auditSite(browser, rawUrl, opts = {}) {
   const mob = await newPage(browser, MOBILE, true, !!opts.ignoreCert);
   try {
     const t0 = Date.now();
-    const res = await mob.page.goto(targetUrl, { waitUntil: "load", timeout: 30000 });
+    const res = await mob.page.goto(targetUrl, { waitUntil: "domcontentloaded", timeout: 20000 });
     const loadMs = Date.now() - t0;
-    await mob.page.waitForTimeout(1500);
 
     findings.reachable = !!res && res.status() < 400;
     findings.status = res ? res.status() : null;
+    const responseHeaders = res && typeof res.headers === "function" ? res.headers() : {};
+    findings.xRobotsTag = responseHeaders["x-robots-tag"] || "";
     const finalUrl = new URL(mob.page.url());
     finalUrl.hash = "";
     findings.finalUrl = finalUrl.href;
@@ -263,11 +382,6 @@ async function auditSite(browser, rawUrl, opts = {}) {
     findings.mobile.badResponses = [...new Set(mob.log.badResponses)];
     findings.mobile.insecureRequests = [...new Set(mob.log.insecureRequests)];
   } catch (err) {
-    if (mob.log.robotsBlocked.length) {
-      findings.blockedByRobots = true;
-      findings.error = "The destination's robots.txt asks crawlers not to visit this page.";
-      return findings;
-    }
     // Certificate problem: audit again ignoring it, and report it as a finding
     if (!opts.ignoreCert && /ERR_CERT|ERR_SSL|SSL_ERROR|certificate/i.test(err.message)) {
       return auditSite(browser, rawUrl, { ignoreCert: true, certError: err.message.split("\n")[0] });
@@ -281,13 +395,15 @@ async function auditSite(browser, rawUrl, opts = {}) {
   // ---- Desktop pass (+ contact search) ----
   const desk = await newPage(browser, DESKTOP, false, !!opts.ignoreCert);
   try {
-    await desk.page.goto(targetUrl, { waitUntil: "load", timeout: 30000 });
-    await desk.page.waitForTimeout(1000);
+    await desk.page.goto(targetUrl, { waitUntil: "domcontentloaded", timeout: 20000 });
     const checks = await desk.page.evaluate(pageChecks, DESKTOP.width);
     const deskPng = path.join(SHOT_DIR, `${name}-desktop.jpg`);
     await desk.page.screenshot({ path: deskPng, type: "jpeg", quality: 70 });
     findings.screenshots.desktop = deskPng;
-    findings.desktop = { checks };
+    findings.desktop = { checks, ...desk.log };
+    for (const key of ["consoleErrors", "failedRequests", "badResponses", "insecureRequests"]) {
+      findings.desktop[key] = [...new Set(findings.desktop[key])];
+    }
 
     findings.contacts = await findContacts(desk.page, new URL(desk.page.url()).origin);
   } catch (err) {

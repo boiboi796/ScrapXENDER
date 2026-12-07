@@ -10,7 +10,7 @@
     "dev": "node --watch backend/server.js",
     "setup": "npx playwright install chromium",
     "scan": "node backend/Scrapper/index.js",
-    "test": "node test/smoke.js && node test/auth.js && node test/safeurl.js && node test/llm.js && node test/search.js && node test/store.js && node test/audit.js"
+    "test": "node test/smoke.js && node test/auth.js && node test/safeurl.js && node test/llm.js && node test/search.js && node test/store.js && node test/audit.js && node test/emailWriter.js"
   },
   "dependencies": {
     "dotenv": "^18.0.10",

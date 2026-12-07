@@ -90,7 +90,7 @@ router.post("/leads/:id/audit", guard, wrap(async (req) => {
   store.update(lead.id, { status: "auditing", error: null });
   try {
     const r = await scrapper.auditUrl(lead.url);
-    if (r.blocked) return view(store.update(lead.id, { status: "blocked", error: r.reason || "This site\u2019s robots.txt asks bots not to visit, so we skipped it." }));
+    if (r.blocked) return view(store.update(lead.id, { status: "blocked", error: r.reason || "This address is blocked by the audit safety checks." }));
 
     const f = r.findings;
     if (!f.reachable) return view(store.update(lead.id, { status: "unreachable", error: f.error || "The site could not be reached." }));

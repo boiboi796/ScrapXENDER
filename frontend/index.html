@@ -921,7 +921,7 @@
       if (l.status === 'audited') return [l.fit?.label || 'Audited', l.fit?.tone || 'warn'];
       const map = {
         discovered: ['Ready to audit', 'low'], auditing: ['Auditing…', 'warn'], unreachable: ['Unreachable', 'low'],
-        blocked: ['Blocked by robots.txt', 'low'], failed: ['Audit failed', 'low'], 'no-issues': ['No issues found', 'low'],
+        blocked: ['Blocked by safety check', 'low'], failed: ['Audit failed', 'low'], 'no-issues': ['No issues found', 'low'],
         drafted: ['Draft ready', 'warn'], approved: ['Approved', 'good'], sent: ['Sent', 'good'], skipped: ['Skipped', 'low'],
       };
       return map[l.status] || [l.status, 'low'];

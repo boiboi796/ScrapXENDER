@@ -26,7 +26,7 @@ Passwords and keys are encrypted on disk. `DRY_RUN=true` (in `.env`) logs emails
 ## How it works
 
 1. **Discover**: type a niche or paste a website URL, then press *Find prospects*. A pasted URL is audited directly; URLs in `backend/data/urls.txt` keep their paths.
-2. **Audit**: *Audit* (or *Audit all*) opens each site on a phone and a desktop screen, checks it, takes screenshots and looks for a public email. Sites whose robots.txt asks bots to stay away are skipped.
+2. **Audit**: *Audit* (or *Audit all*) opens each site on a phone and a desktop screen, checks it, takes screenshots and looks for a public email. Checks include page titles/descriptions, canonical and noindex directives, Open Graph tags, structured-data JSON, headings, image alt text, layout, and broken resources. The audit does not consult `robots.txt`; it only opens the submitted site and its page resources. Private or internal network addresses are still blocked.
 3. **Write**: open a prospect and press *Write email*. Edit it however you like.
 4. **Approve, then send**: one email at a time. The app never emails the same address or site twice, honours opt-outs, and stops at your daily limit.
 
@@ -36,7 +36,7 @@ A **low** site score means **more** problems, which makes a better prospect. "St
 
 In Settings, the format box uses:
 
-- `{{domain}}` `{{site_name}}` `{{sender_name}}` `{{business_name}}` `{{issue_count}}` `{{score}}` `{{issues_list}}`: filled in exactly by the app.
+- `{{domain}}` `{{site_name}}` `{{sender_name}}` `{{business_name}}` `{{issue_count}}` `{{score}}` `{{issues_list}}`: filled in exactly by the app. Every recorded audit finding is included in the draft; the word limit applies only to AI-written text.
 - `[[an instruction]]`: a slot the AI writes, following the instruction inside.
 - A first line starting with `Subject:` sets the subject.
 
@@ -66,7 +66,7 @@ Changing `ADMIN_PASSWORD` signs everyone out. This is a single-admin login, not 
 backend/
   server.js        starts the app          app.js       routes and middleware
   auth.js          login and sessions      security.js  headers, https, cross-site checks
-  Scrapper/        search, robots.txt, audit (Playwright), contact finder
+  Scrapper/        search, audit (Playwright), contact finder
   Agents/          llm.js (AI providers), emailWriter.js
   mailer/          transport.js (SMTP), queue.js (limits, safety checks), store.js (sent log, opt-outs)
   leads/           store.js, routes.js  (prospects and the pipeline)

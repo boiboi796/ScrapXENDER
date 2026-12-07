@@ -55,8 +55,8 @@
     </div>
     <div class="row">
       <div><label for="w-maxWords">Max words</label><input id="w-maxWords"></div>
-      <div><label for="w-maxIssues">Max issues to mention</label><input id="w-maxIssues"></div>
     </div>
+    <div class="hint">Every finding recorded by the audit is included in the draft. The word limit applies only to the AI-written text, not the findings list.</div>
     <label for="w-language">Language</label>
     <input id="w-language">
     <div class="actions">
@@ -110,7 +110,7 @@ const SECTIONS = [
     ["search.googleCseId", "Google Custom Search engine ID", "text"],
   ]},
 ];
-const WRITER = { "writer.instructions": "w-instructions", "writer.format": "w-format", "writer.maxWords": "w-maxWords", "writer.maxIssues": "w-maxIssues", "writer.language": "w-language" };
+const WRITER = { "writer.instructions": "w-instructions", "writer.format": "w-format", "writer.maxWords": "w-maxWords", "writer.language": "w-language" };
 const MASK = "********";
 let writerDefaults = {};
 const $ = (id) => document.getElementById(id);
@@ -189,7 +189,7 @@ $("btn-preview").onclick = (e) => run(e.target, async () => {
   say("Writing a sample email (save first if you changed keys)...");
   const writer = {
     instructions: $("w-instructions").value, format: $("w-format").value,
-    maxWords: $("w-maxWords").value, maxIssues: $("w-maxIssues").value, language: $("w-language").value,
+    maxWords: $("w-maxWords").value, language: $("w-language").value,
   };
   const r = await api("/writer/preview", "POST", { writer });
   const box = $("preview");

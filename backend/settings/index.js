@@ -49,19 +49,16 @@ const DEFAULT_WRITER = {
   "writer.instructions":
     "Write like a friendly, helpful person, not a salesperson. " +
     "Introduce me as {{sender_name}} from {{business_name}} in one short line. " +
-    "Be specific and kind about the problems; never insult the website. " +
-    "Offer to send a free short report with fixes. Keep it short.",
+    "Use simple, everyday language and short sentences. Be specific and kind; never insult the website or repeat the findings list. " +
+    "Offer to send a free short report with fixes. Keep it concise.",
   "writer.format":
     "Subject: [[a short, specific subject mentioning {{domain}}, under 8 words, no clickbait]]\n\n" +
     "Hi [[the business name if clear from the site name, otherwise 'there']],\n\n" +
-    "[[one friendly sentence on why you are writing: you looked at {{domain}} on a phone and on a computer]]\n\n" +
-    "Here is what I noticed:\n" +
-    "[[a bullet list (use '- ') of the issues, one plain-language line each, no technical jargon]]\n\n" +
-    "[[two sentences on how these can be fixed, based on the suggested fixes]]\n\n" +
+    "[[one short, friendly sentence explaining that you reviewed the public website]]\n\n" +
+    "Here are the items I noticed:\n{{issues_list}}\n\n" +
     "[[a soft call to action: offer a free short report or a quick chat, no pressure]]\n\n" +
     "Best regards,\n{{sender_name}}",
   "writer.maxWords": "120",
-  "writer.maxIssues": "3",
   "writer.language": "English",
 };
 
