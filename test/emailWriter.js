@@ -34,7 +34,7 @@ async function main() {
         format: "Subject: [[short subject]]\n\n[[brief greeting]]",
         maxWords: 8,
         maxIssues: 1,
-        language: "English",
+        language: "",
       }
     );
 

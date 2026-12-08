@@ -11,7 +11,7 @@ const { isPrivateHostname } = require("./safeurl");
 const SKIP_HOSTS = [
   "facebook.", "instagram.", "twitter.", "linkedin.", "youtube.", "tiktok.", "pinterest.", "reddit.",
   "wikipedia.", "google.", "amazon.", "jumia.", "olx.", "jiji.", "konga.", "yelp.", "tripadvisor.", "medium.",
-  "github.", "quora.", "whatsapp.", "blogspot.", "wordpress.com",
+  "github.", "quora.", "whatsapp.", "blogspot.",
 ];
 const SKIP_EXACT = ["x.com", "wa.me"];
 

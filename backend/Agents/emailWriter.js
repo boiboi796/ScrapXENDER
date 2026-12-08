@@ -68,6 +68,8 @@ const SAMPLE_FINDINGS = {
 
 const SYSTEM = `You write clear, client-ready website review emails.
 
+Emails should be written in the same language as seen on the website.
+
 Use everyday language, short sentences, and a warm, respectful tone. Explain technical terms simply or avoid them. Keep the message easy to scan and free of filler, repetition, hype, pressure, and unexplained jargon.
 
 Use only the supplied findings and sender details. Never invent research, problems, names, results, losses, deadlines, or promises. Be honest that the public website was reviewed; do not imply a prior conversation.

@@ -179,6 +179,8 @@ function firstPartyFailures(findings) {
   });
 }
 
+
+
 async function newPage(browser, viewport, mobile, ignoreHTTPSErrors = false) {
   const log = { consoleErrors: [], failedRequests: [], badResponses: [], insecureRequests: [] };
   const context = await browser.newContext({
